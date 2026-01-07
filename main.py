@@ -1,14 +1,27 @@
 import os
 import pysnowball as ball
 from fastmcp import FastMCP
+from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 from dotenv import load_dotenv
 from typing import Optional
 
 load_dotenv()
 XUEQIU_TOKEN = os.getenv("XUEQIU_TOKEN")
+MCP_API_KEY = os.getenv("MCP_API_KEY", "your-secret-api-key")
+
 ball.set_token(XUEQIU_TOKEN)
 
-mcp = FastMCP(name="Xueqiu Mcp", debug=True)
+# Authentication - Static API Key
+auth_verifier = StaticTokenVerifier(
+    tokens={
+        MCP_API_KEY: {
+            "client_id": "authorized_client",
+            "scopes": ["read:data", "write:data"]
+        }
+    }
+)
+
+mcp = FastMCP(name="Xueqiu Mcp", debug=True, auth=auth_verifier)
 
 # ==================== Quote APIs ====================
 
@@ -323,4 +336,6 @@ def rebalancing_history(symbol: str, count: int = 20, page: int = 1) -> dict:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    # Use HTTP transport to enable authentication
+    # Listening on http://0.0.0.0:8000/mcp
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=8000)
